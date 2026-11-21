@@ -2,32 +2,39 @@
 
 ## Overview
 
-A reusable, framework-independent foundation for AI-assisted software development.
+A multi-client bill generation and management platform for small and medium-sized businesses.
 
-## Problem
+## Users
 
-Starting future projects should not require re-creating agent instructions, project memory, collaboration rules, or specialist skill discovery.
+- Admin: creates and manages Client accounts and platform access.
+- Client: represents one company and manages its profile, buyers, bills, bill history, and downloads.
 
-## Target Users
+## Product Requirements
 
-- Software developers using AI coding agents.
-- Teams working across multiple agent tools.
-- Projects that need persistent context and consistent development rules.
-
-## Main Requirements
-
-- Shared source of truth for agent instructions.
-- Thin adapters for tools that do not consume `AGENTS.md` directly.
-- Persistent file-based project memory.
-- Portable, relevant-only Agent Skills.
-- Stack-neutral initialization and architecture.
-- Safe management of third-party skills.
+- Exactly two roles: Admin and Client; no public registration.
+- Isolate each Client's data on the server.
+- Support company onboarding, multiple contacts, addresses, GST registrations, and bill preferences.
+- Support saved buyers, a fixed bill form based on the provided blank reference, decimal-safe calculations, PDF download, and print.
+- Preserve immutable bill versions and meaningful audit records.
+- Do not claim legal GST compliance or add government integrations.
+- Use a responsive interface and verify it at the documented viewport sizes.
 
 ## Technology Stack
 
-No application stack is selected. The initial foundation uses Markdown, PowerShell, and existing agent conventions only.
+- MongoDB with Mongoose.
+- Node.js and Express.
+- React with Vite.
+- TypeScript for application code.
+- Authentication uses short-lived access JWTs, rotating refresh sessions in secure HttpOnly cookies, and bcrypt password hashes.
 
-## Scope
+The repository initially contained only a framework-independent agent-development boilerplate. The MERN application has since been introduced alongside that tooling; keep future changes incremental and avoid replacing the shared agent infrastructure.
 
-- Included: instructions, memory, skill registry, external skill integration, and validation.
-- Excluded: business application code, framework choice, example domain models, APIs, or pages.
+## Initial Scope
+
+Start with the application foundation and the prompt's first implementation phase: authentication and Admin account management. Add later modules in the order recorded in `.ai/TASKS.md`.
+
+## Out of Scope
+
+- Public signup.
+- Subscriptions, software payments, or billing platform transaction features.
+- Government integrations or claims of legal GST compliance.

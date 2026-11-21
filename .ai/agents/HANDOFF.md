@@ -2,22 +2,14 @@
 
 ## Completed Work
 
-- Created the shared agent instruction and adapter structure.
-- Added initial project memory.
-- Integrated external skill payloads for interface polish, GSAP, transitions, Impeccable, Taste, and UI UX Pro Max.
-- Added license copies and source commit metadata.
-- Added structural validation.
-- Ran structural validation successfully: 15 required files and 14 skill entry points.
+- Implemented the two-role Client Billing Platform API and React/Vite application, including account administration, onboarding, buyers, bill generation, immutable versions, PDFs, print-event audit records, and responsive workspaces.
+- Added access-token refresh/retry in the client API wrapper and corrected nested buyer-address snapshot serialization.
+- Verified the client/server builds, server typecheck and unit tests, MongoDB-backed integration test, and structural validation.
+- Completed a local authenticated browser flow through bill creation, PDF delivery, print-event logging, and a versioned edit with the prior snapshot retained.
+- Recorded milestones in `docs/DEVELOPMENT_LOG.md`; product status and remaining checks are tracked in `.ai/CURRENT.md` and `.ai/TASKS.md`.
 
-## Modified Files
+## Remaining Verification
 
-- Repository instructions, memory, skill registry, agent adapters, docs, and validation script.
-
-## Pending Integration
-
-- Populate project-specific requirements and select a stack.
-- Verify native skill paths when each target agent is used.
-
-## Issues Requiring Attention
-
-- External skill payloads must not be executed or updated without source, license, and permission review.
+- Verify native browser print-dialog behavior and complete responsive checks across every route.
+- Configure and verify production API/client hosting, secure cookies, allowed origins, and database settings.
+- No production readiness is claimed until these environment-specific checks are complete.

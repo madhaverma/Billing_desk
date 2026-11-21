@@ -1,20 +1,25 @@
 # Technical Decisions
 
+## Application Stack
+
+- Decision: use MongoDB/Mongoose, Express, React/Vite, and Node.js as the product prompt specifies; use TypeScript for application code.
+- Rationale: the request explicitly selects MERN, while no app stack or starter code exists in the repository.
+- Consequence: create a small application foundation rather than replacing an existing implementation; add dependencies only as manifests are introduced.
+
+## Authentication
+
+- Decision: use bcrypt password hashes and short-lived access JWTs with refresh-session rotation in secure HttpOnly cookies.
+- Decision: create Admin accounts only through a controlled seed/setup flow; expose no public registration endpoint.
+- Rationale: meets the prompt's authentication and account-control requirements while avoiding browser-accessible refresh tokens.
+
+## Frontend Direction
+
+- Decision: use a refined, modern B2B SaaS interface with a restrained navy/neutral palette, accessible controls, and responsive layouts.
+- User confirmation: no external brand reference is available; proceed with this direction.
+- Consequence: keep the interface operational and document-focused rather than importing a marketing template or external brand assets.
+
 ## Shared Instructions
 
-- `AGENTS.md` is the source of truth.
-- Agent-specific files are thin adapters and do not duplicate rules.
-- Rationale: reduces instruction drift across coding tools.
-- Consequence: agent adapters must remain links or short pointers.
-
-## Portable Skills
-
-- Portable skills use `.agents/skills/<skill-name>/SKILL.md`.
-- Rationale: a consistent open convention shared across agent families.
-- Consequence: native-only integrations are documented rather than assumed.
-
-## Memory
-
-- Project memory is Markdown under `.ai/`.
-- Rationale: low dependency, easy review, and usable by any agent.
-- Consequence: agents must update memory carefully and avoid stale status.
+- `AGENTS.md` remains the source of truth; agent adapters stay thin to reduce instruction drift.
+- Portable skills use `.agents/skills/<skill-name>/SKILL.md`; load only skills relevant to the active work.
+- Project memory remains Markdown under `.ai/` for portability and reviewability.

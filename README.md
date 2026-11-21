@@ -1,8 +1,14 @@
-# Multi-Agent AI Coding Boilerplate
+# Client Billing Platform
 
-A framework-independent starting point for AI-assisted software projects. It provides shared instructions, persistent project memory, portable Agent Skills, thin agent adapters, and a minimal project initialization workflow.
+A multi-client bill generation and management platform for businesses. Admins manage Client accounts; each Client company manages its profile, buyers, bills, and bill history.
 
-This repository does not choose a product stack or include an example application.
+The application uses the MERN stack (MongoDB, Express, React, Node.js) with TypeScript. The repository initially contained only the shared AI-development instructions and tooling, not an existing MERN application. Local implementation and integration checks are complete; production hosting and native print verification remain open.
+
+This is not a GST compliance or government filing platform. The fixed bill layout follows the saved references under [`docs/references/`](docs/references/).
+
+## Product scope and implementation status
+
+See [`.ai/PROJECT.md`](.ai/PROJECT.md) for product requirements, [`.ai/CURRENT.md`](.ai/CURRENT.md) for status, and [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md) for dated implementation notes.
 
 ## Supported Agents
 
@@ -29,18 +35,73 @@ Official sources:
 - [Cursor rules](https://cursor.com/docs/context/rules)
 - [Windsurf rules](https://docs.windsurf.com/windsurf/cascade/memories)
 
-## Start a New Project
+## Development
 
-1. Read [AGENTS.md](AGENTS.md).
-2. Ask for or inspect the project purpose, users, features, constraints, scale, and deployment needs.
-3. Select the stack only after requirements are clear.
-4. Fill [.ai/PROJECT.md](.ai/PROJECT.md), [.ai/CURRENT.md](.ai/CURRENT.md), [.ai/ARCHITECTURE.md](.ai/ARCHITECTURE.md), [.ai/TASKS.md](.ai/TASKS.md), and [.ai/HANDOFF.md](.ai/HANDOFF.md).
-5. Create only directories and dependencies needed by the selected stack.
-6. Use the skill registry to activate relevant specialist skills.
-7. Implement in small, verifiable increments.
-8. Run the relevant project checks and update project memory.
+Read [AGENTS.md](AGENTS.md) and the relevant `.ai/` project memory before making changes. Implement in small, verifiable increments and record meaningful milestones in [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md).
 
-For frontend work, ask whether the user has a reference website, design, or brand guidelines. Only create `docs/design.md` for an approved frontend direction. See [docs/design-workflow.md](docs/design-workflow.md).
+The blank and completed bill layout references are [`blank-bill-reference.jpeg`](docs/references/blank-bill-reference.jpeg) and [`completed-bill-reference.jpeg`](docs/references/completed-bill-reference.jpeg).
+
+### API setup
+
+Requirements: Node.js 22+ and a reachable MongoDB instance.
+
+```powershell
+Set-Location server
+Copy-Item .env.example .env
+# Set distinct random ACCESS_TOKEN_SECRET and REFRESH_TOKEN_SECRET values,
+# MongoDB connection details, and one-time Admin seed credentials in .env.
+npm install
+npm run seed:admin
+npm run dev
+```
+
+The server API currently provides:
+
+- `/api/auth`: login, refresh, logout, current identity, and Client password changes. Newly created and reset Client accounts must replace the Admin-issued temporary password at first sign-in.
+- `/api/admin`: Client account creation, search/list, details, editing, password reset, and freeze/unfreeze.
+- `/api/client/profile`: company profile, onboarding, logo, and bill preferences.
+- `/api/client/buyers`: Client-scoped buyer management.
+- `/api/client/bills`: server-calculated bill previews, generation, search, edits/version history, PDF preview/download, and print-event recording.
+- `/api/client/dashboard`: Client summary and recent activity.
+- `/api/audit`: role-scoped audit history.
+
+Public signup is not implemented. The React application uses the API through HttpOnly-cookie requests; browser roles are used only for navigation and never establish server authorization.
+
+### Client setup
+
+Run the API and frontend in separate terminals. The Vite development server proxies `/api` requests to `http://localhost:4000`.
+
+```powershell
+Set-Location client
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. To create the initial Admin, configure the server environment and run `npm run seed:admin` from `server/`. The Admin then creates Client accounts; there is no public signup.
+
+Create a production client bundle with:
+
+```powershell
+Set-Location client
+npm run build
+```
+
+Production hosting must serve the client’s `dist/` files and route client-side paths back to `index.html`; configure `VITE_API_BASE_URL` when the API is not served under the same origin at `/api`.
+
+Run server checks from `server/`:
+
+```powershell
+npm run build
+npm run typecheck
+npm test
+```
+
+To run MongoDB-backed integration tests, set `MONGODB_TEST_URI` to a development-only MongoDB instance. Tests create and drop a unique temporary database; never point this variable at production.
+
+```powershell
+$env:MONGODB_TEST_URI = "mongodb://127.0.0.1:27017"
+npm run test:integration
+```
 
 ## Memory Workflow
 
@@ -69,9 +130,9 @@ List installed entry points:
 Get-ChildItem .agents\skills -Filter SKILL.md -Recurse
 ```
 
-## Verification
+## Boilerplate verification
 
-Run:
+Run the repository structural check:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate.ps1
@@ -87,6 +148,8 @@ Review external skill sources before updating. Source URLs, license copies, and 
 AGENTS.md
 CLAUDE.md
 GEMINI.md
+client/                  # React/Vite application
+server/                  # Express/Mongoose API
 .agents/skills/
 .ai/
 .github/copilot-instructions.md
