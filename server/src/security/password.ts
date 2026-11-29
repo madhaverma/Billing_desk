@@ -1,4 +1,4 @@
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 
 const WORK_FACTOR = 12;
 const MAX_BCRYPT_PASSWORD_BYTES = 72;

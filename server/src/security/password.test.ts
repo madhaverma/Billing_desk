@@ -22,6 +22,12 @@ describe("authentication primitives", () => {
     expect(hash).not.toContain("test-password");
   });
 
+  it("verifies password hashes created by the previous bcrypt implementation", async () => {
+    const legacyHash = "$2b$04$0qp8r6Af9A1QzcdzXnJQluA973ki.Zqww/yI5/SeR976dY3aZmQxy";
+
+    await expect(verifyPassword("legacy-bcrypt-compatible-fixture", legacyHash)).resolves.toBe(true);
+  });
+
   it("rejects passwords that bcrypt would silently truncate", async () => {
     await expect(hashPassword("a".repeat(73))).rejects.toThrow("72-byte");
     await expect(verifyPassword("a".repeat(73), "unused-hash")).resolves.toBe(false);
