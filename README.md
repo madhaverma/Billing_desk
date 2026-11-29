@@ -86,7 +86,18 @@ Set-Location client
 npm run build
 ```
 
-Production hosting must serve the client’s `dist/` files and route client-side paths back to `index.html`; configure `VITE_API_BASE_URL` when the API is not served under the same origin at `/api`.
+### Vercel deployment
+
+The repository root is the Vercel project root. The root npm workspace installs both the client and server dependencies; `vercel.json` builds the client into `client/dist`, routes API requests to one serverless Express function, and sends frontend routes to `index.html`.
+
+Configure these values in Vercel for the Production environment:
+
+- `NODE_ENV=production`
+- `MONGODB_URI` — the production MongoDB connection string
+- `APP_ORIGIN` — the exact deployed origin, such as `https://billing.example.com`, with no path or trailing slash
+- `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` — distinct random secrets of at least 32 characters
+
+Do not add the local `.env` file or one-time `ADMIN_*` seed credentials to the deployment. Set up a separate database and environment variables for Preview deployments. Use the same Vercel origin for the frontend and API so the HttpOnly authentication cookies remain same-site.
 
 Run server checks from `server/`:
 
