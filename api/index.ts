@@ -19,6 +19,18 @@ async function connectToDatabase(): Promise<void> {
 }
 
 export default async function handler(request: Request, response: Response): Promise<void> {
+  const requestUrl = new URL(request.url ?? "/", `https://${request.headers.host ?? "localhost"}`);
+  const apiPath = requestUrl.searchParams.get("__vercel_api_path");
+
+  if (!apiPath?.startsWith("/")) {
+    response.status(400).json({ error: { code: "INVALID_API_PATH", message: "Invalid API request path." } });
+    return;
+  }
+
+  requestUrl.searchParams.delete("__vercel_api_path");
+  const query = requestUrl.searchParams.toString();
+  request.url = `/api${apiPath}${query ? `?${query}` : ""}`;
+
   try {
     await connectToDatabase();
   } catch (error) {
