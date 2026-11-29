@@ -14,6 +14,20 @@
     "build:server": "npm run build --workspace=client-billing-api",
     "test:server": "npm test --workspace=client-billing-api"
   },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "decimal.js": "^10.6.0",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.12.1",
+    "pdfkit": "^0.21.0",
+    "zod": "^4.6.7"
+  },
   "optionalDependencies": {
     "@rolldown/binding-linux-x64-gnu": "1.2.19"
   }
