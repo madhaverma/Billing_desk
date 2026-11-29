@@ -13,5 +13,8 @@
     "build": "npm run build --workspace=client",
     "build:server": "npm run build --workspace=client-billing-api",
     "test:server": "npm test --workspace=client-billing-api"
+  },
+  "optionalDependencies": {
+    "@rolldown/binding-linux-x64-gnu": "1.2.19"
   }
 }
