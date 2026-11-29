@@ -88,7 +88,7 @@ npm run build
 
 ### Vercel deployment
 
-The repository root is the Vercel project root. `vercel.json` configures two Vercel Services: the Vite client in `client/` and the Express API in `server/`. Requests under `/api/` route to the API service; other paths route to the client. Each service installs dependencies from its own package manifest and lockfile.
+The repository root is the Vercel project root. The root npm workspace installs both the client and server dependencies. `vercel.json` builds the Vite client into `client/dist`, while `api/[...path].ts` serves all `/api/*` requests through the Express API. Frontend routes fall back to `index.html`.
 
 Configure these values in Vercel for the Production environment:
 
@@ -97,7 +97,7 @@ Configure these values in Vercel for the Production environment:
 - `APP_ORIGIN` — the exact deployed origin, such as `https://billing.example.com`, with no path or trailing slash
 - `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET` — distinct random secrets of at least 32 characters
 
-Do not add the local `.env` file or one-time `ADMIN_*` seed credentials to the deployment. Use a separate database and secrets for Preview deployments. Both services share the same Vercel origin so the HttpOnly authentication cookies remain same-site.
+Do not add the local `.env` file or one-time `ADMIN_*` seed credentials to the deployment. Use a separate database and secrets for Preview deployments. The frontend and API share one Vercel origin so the HttpOnly authentication cookies remain same-site.
 
 Run server checks from `server/`:
 

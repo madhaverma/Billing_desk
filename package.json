@@ -1,0 +1,17 @@
+{
+  "name": "client-billing-platform",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": "22.x"
+  },
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=client",
+    "build:server": "npm run build --workspace=client-billing-api",
+    "test:server": "npm test --workspace=client-billing-api"
+  }
+}
