@@ -80,6 +80,18 @@ describe("bill PDF layout", () => {
     expect(pages).toHaveLength(1);
   });
 
+  it("keeps reverse-charge details and a signature area with a short bill", async () => {
+    const pdf = await renderBillPdf({
+      ...longSnapshot,
+      invoice: { ...longSnapshot.invoice, reverseCharge: true },
+      lineItems: [longSnapshot.lineItems[0]],
+      termsAndConditions: "As agreed between the parties.",
+    });
+    const pages = pdf.toString("latin1").match(/\/Type \/Page\b/g) ?? [];
+
+    expect(pages).toHaveLength(1);
+  });
+
   it("renders a multipage bill with long item and terms content", async () => {
     const pdf = await renderBillPdf(longSnapshot);
     const pages = pdf.toString("latin1").match(/\/Type \/Page\b/g) ?? [];

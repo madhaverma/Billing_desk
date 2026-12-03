@@ -61,7 +61,7 @@ The server API currently provides:
 - `/api/admin`: Client account creation, search/list, details, editing, password reset, and freeze/unfreeze.
 - `/api/client/profile`: company profile, onboarding, logo, and bill preferences.
 - `/api/client/buyers`: Client-scoped buyer management.
-- `/api/client/bills`: server-calculated bill previews, generation, search, edits/version history, PDF preview/download, print-event recording, and audited permanent deletion of bills and their versions.
+- `/api/client/bills`: server-calculated bill previews, generation, search, edits/version history, and PDF preview/download. Editor previews use the same PDF renderer as generated bills without saving a bill; print-event recording and audited permanent deletion of bills and their versions are also supported.
 - `/api/client/dashboard`: Client summary and recent activity.
 - `/api/audit`: role-scoped audit history.
 

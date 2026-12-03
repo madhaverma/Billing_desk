@@ -6,14 +6,16 @@ const PAGE_MARGIN = 28;
 const CONTENT_X = 36;
 const CONTENT_WIDTH = 523;
 const TABLE_COLUMNS = [
-  { key: "serial", title: "Sr.", width: 28 },
-  { key: "description", title: "DESCRIPTION OF GOODS / SERVICES", width: 183 },
-  { key: "hsnSac", title: "HSN/SAC", width: 55 },
-  { key: "quantity", title: "Qty", width: 54 },
-  { key: "uom", title: "UOM", width: 38 },
-  { key: "rate", title: "RATE (INR)", width: 80 },
-  { key: "amount", title: "AMOUNT (INR)", width: 85 },
+  { key: "serial", title: "Sr.", width: 24 },
+  { key: "description", title: "DESCRIPTION OF GOODS / SERVICES", width: 180 },
+  { key: "hsnSac", title: "HSN/SAC", width: 52 },
+  { key: "quantity", title: "Qty", width: 48 },
+  { key: "uom", title: "UOM", width: 42 },
+  { key: "rate", title: "RATE (INR)", width: 88 },
+  { key: "amount", title: "AMOUNT (INR)", width: 89 },
 ] as const;
+const MIN_ITEM_TABLE_ROWS = 10;
+const BLANK_ITEM_ROW_HEIGHT = 18;
 
 function text(value: unknown): string {
   return value === null || value === undefined ? "" : String(value);
@@ -58,6 +60,22 @@ function drawTableHeader(document: PDFKit.PDFDocument, y: number): number {
   for (const column of TABLE_COLUMNS) {
     drawCell(document, column.title, x, y, column.width, height, "center", true);
     if (x > CONTENT_X) document.moveTo(x, y).lineTo(x, y + height).stroke();
+    x += column.width;
+  }
+  return y + height;
+}
+
+function drawTableRow(document: PDFKit.PDFDocument, values: readonly unknown[], y: number, height: number): number {
+  document.lineWidth(0.6).strokeColor("#222");
+  document.rect(CONTENT_X, y, CONTENT_WIDTH, height).stroke();
+  let x = CONTENT_X;
+  for (let columnIndex = 0; columnIndex < TABLE_COLUMNS.length; columnIndex += 1) {
+    const column = TABLE_COLUMNS[columnIndex];
+    const align = ["quantity", "rate", "amount"].includes(column.key)
+      ? "right"
+      : column.key === "serial" || column.key === "uom" ? "center" : "left";
+    drawCell(document, values[columnIndex], x, y, column.width, height, align);
+    if (columnIndex > 0) document.moveTo(x, y).lineTo(x, y + height).stroke();
     x += column.width;
   }
   return y + height;
@@ -192,6 +210,36 @@ function formatCurrency(value: string): string {
   return `Rs. ${value}`;
 }
 
+function drawReverseChargeDetails(document: PDFKit.PDFDocument, snapshot: BillSnapshot, y: number): number {
+  const titleHeight = 16;
+  const labelHeight = 16;
+  const valueHeight = 18;
+  const blockHeight = titleHeight + labelHeight + valueHeight;
+  const columns: Array<[string, string]> = [
+    ["Taxable amount", snapshot.totals.taxableValueAfterCharges],
+    [`CGST @ ${snapshot.tax.cgstRate}%`, snapshot.totals.cgst],
+    [`SGST @ ${snapshot.tax.sgstRate}%`, snapshot.totals.sgst],
+    [`IGST @ ${snapshot.tax.igstRate}%`, snapshot.totals.igst],
+    ["Total tax", snapshot.totals.totalTax],
+  ];
+  const columnWidth = CONTENT_WIDTH / columns.length;
+  document.lineWidth(0.6).strokeColor("#222");
+  document.rect(CONTENT_X, y, CONTENT_WIDTH, blockHeight).stroke();
+  drawCell(document, "BILL AMOUNT SUBJECT TO REVERSE CHARGES", CONTENT_X, y, CONTENT_WIDTH, titleHeight, "left", true);
+  document.moveTo(CONTENT_X, y + titleHeight)
+    .lineTo(CONTENT_X + CONTENT_WIDTH, y + titleHeight).stroke();
+  document.moveTo(CONTENT_X, y + titleHeight + labelHeight)
+    .lineTo(CONTENT_X + CONTENT_WIDTH, y + titleHeight + labelHeight).stroke();
+
+  columns.forEach(([label, value], index) => {
+    const x = CONTENT_X + index * columnWidth;
+    if (index > 0) document.moveTo(x, y + titleHeight).lineTo(x, y + blockHeight).stroke();
+    drawCell(document, label, x, y + titleHeight, columnWidth, labelHeight, "center", true);
+    drawCell(document, formatCurrency(value), x, y + titleHeight + labelHeight, columnWidth, valueHeight, "right");
+  });
+  return y + blockHeight;
+}
+
 export async function renderBillPdf(snapshot: BillSnapshot): Promise<Buffer> {
   const document = new PDFDocument({
     autoFirstPage: false,
@@ -229,8 +277,6 @@ export async function renderBillPdf(snapshot: BillSnapshot): Promise<Buffer> {
         y = drawRepeatedHeader(document, snapshot, pageNumber);
       }
 
-      document.rect(CONTENT_X, y, CONTENT_WIDTH, rowHeight).stroke();
-      let x = CONTENT_X;
       const values = [
         String(index + 1),
         item.description,
@@ -240,41 +286,46 @@ export async function renderBillPdf(snapshot: BillSnapshot): Promise<Buffer> {
         item.rate,
         item.amount,
       ];
-      for (let columnIndex = 0; columnIndex < TABLE_COLUMNS.length; columnIndex += 1) {
-        const column = TABLE_COLUMNS[columnIndex];
-        const align = ["quantity", "rate", "amount"].includes(column.key) ? "right" : "left";
-        drawCell(document, values[columnIndex], x, y, column.width, rowHeight, align);
-        if (columnIndex > 0) document.moveTo(x, y).lineTo(x, y + rowHeight).stroke();
-        x += column.width;
-      }
-      y += rowHeight;
+      y = drawTableRow(document, values, y, rowHeight);
     }
 
-    const summaryWidth = 250;
+    const summaryWidth = 280;
     const totalsX = CONTENT_X + CONTENT_WIDTH - summaryWidth;
     const totals = snapshot.totals;
+    const taxRows: Array<[string, string]> = snapshot.tax.mode === "intraState"
+      ? [[`CGST @ ${snapshot.tax.cgstRate}%`, totals.cgst], [`SGST @ ${snapshot.tax.sgstRate}%`, totals.sgst]]
+      : [[`IGST @ ${snapshot.tax.igstRate}%`, totals.igst]];
     const summaryRows: Array<[string, string]> = [
       ["Total Sale Value", totals.totalSaleValue],
       ["Discount", totals.discount],
       ["Taxable Value", totals.taxableValue],
       ["Packaging / Insurance Charges", totals.otherCharges ?? sumLegacyCharges(totals.freight, totals.packaging, totals.insurance)],
       ["Taxable Value after Charges", totals.taxableValueAfterCharges],
-      [`CGST @ ${snapshot.tax.cgstRate}%`, totals.cgst],
-      [`SGST @ ${snapshot.tax.sgstRate}%`, totals.sgst],
-      [`IGST @ ${snapshot.tax.igstRate}%`, totals.igst],
+      ...taxRows,
       ["Round Off", totals.roundOff],
     ];
     const rowHeight = 18;
     const wordsWidth = CONTENT_WIDTH - summaryWidth - 12;
     document.font("Helvetica").fontSize(8);
     const amountWordsHeight = Math.max(12, document.heightOfString(totals.amountInWords, { width: wordsWidth }));
-    const amountWordsBlockHeight = Math.max(94, 13 + amountWordsHeight + 6);
-    const summaryHeight = summaryRows.length * rowHeight + 24 + 30 + amountWordsBlockHeight;
+    const amountWordsBlockHeight = Math.max(28, 13 + amountWordsHeight + 6);
+    const reverseChargeHeight = snapshot.invoice.reverseCharge ? 6 + 50 : 0;
+    const summaryHeight = 7 + summaryRows.length * rowHeight + 24 + 8 + amountWordsBlockHeight + reverseChargeHeight;
     const terms = snapshot.termsAndConditions || "As agreed between the parties.";
     document.font("Helvetica").fontSize(7);
     const termsHeight = Math.max(12, document.heightOfString(terms, { width: CONTENT_WIDTH - 8 }));
     const footerHeight = 93 + termsHeight;
-    const pageBottom = document.page.height - PAGE_MARGIN;
+    const pageBottom = document.page.height - PAGE_MARGIN - 18;
+    const availableForBlankRows = Math.max(0, Math.floor(
+      (pageBottom - y - summaryHeight - footerHeight) / BLANK_ITEM_ROW_HEIGHT,
+    ));
+    const blankRowsToDraw = Math.min(
+      Math.max(0, MIN_ITEM_TABLE_ROWS - snapshot.lineItems.length),
+      availableForBlankRows,
+    );
+    for (let index = 0; index < blankRowsToDraw; index += 1) {
+      y = drawTableRow(document, [], y, BLANK_ITEM_ROW_HEIGHT);
+    }
 
     if (y + summaryHeight + footerHeight > pageBottom) {
       pageNumber += 1;
@@ -298,7 +349,7 @@ export async function renderBillPdf(snapshot: BillSnapshot): Promise<Buffer> {
     document.rect(totalsX, y, summaryWidth, 24).fillAndStroke("#f1f1f1", "#222");
     drawCell(document, "GRAND TOTAL", totalsX, y, summaryWidth - 80, 24, "left", true);
     drawCell(document, formatCurrency(totals.grandTotal), totalsX + summaryWidth - 80, y, 80, 24, "right", true);
-    y += 30;
+    y += 8;
 
     document.font("Helvetica-Bold").fontSize(8).text("Amount in words", CONTENT_X, y, { width: wordsWidth });
     document.font("Helvetica").fontSize(8).text(totals.amountInWords, CONTENT_X, y + 13, {
@@ -307,6 +358,10 @@ export async function renderBillPdf(snapshot: BillSnapshot): Promise<Buffer> {
     });
 
     y += amountWordsBlockHeight;
+    if (snapshot.invoice.reverseCharge) {
+      y += 6;
+      y = drawReverseChargeDetails(document, snapshot, y);
+    }
     if (y + footerHeight > pageBottom) {
       pageNumber += 1;
       document.addPage();
@@ -327,15 +382,22 @@ export async function renderBillPdf(snapshot: BillSnapshot): Promise<Buffer> {
     );
     const signatureY = declarationY + 22;
     if (snapshot.company.showSignature) {
+      const signatureX = CONTENT_X + CONTENT_WIDTH - 220;
+      const signatureWidth = 165;
+      const signatureHeight = 48;
+      document.lineWidth(0.6).strokeColor("#555")
+        .rect(signatureX, signatureY, signatureWidth, signatureHeight).stroke();
       document.font("Helvetica-Bold").fontSize(8).text(
         `For ${snapshot.company.tradeName || snapshot.company.legalName}`,
-        CONTENT_X + CONTENT_WIDTH - 220,
-        signatureY,
-        { width: 165, align: "right", ellipsis: true },
+        signatureX + 5,
+        signatureY + 4,
+        { width: signatureWidth - 10, align: "center", ellipsis: true },
       );
-      document.font("Helvetica").fontSize(7).text("Authorized Signatory", CONTENT_X + CONTENT_WIDTH - 220, signatureY + 34, {
-        width: 165,
-        align: "right",
+      document.moveTo(signatureX + 12, signatureY + 29)
+        .lineTo(signatureX + signatureWidth - 12, signatureY + 29).stroke();
+      document.font("Helvetica").fontSize(7).text("Authorized Signatory", signatureX + 5, signatureY + 33, {
+        width: signatureWidth - 10,
+        align: "center",
       });
     }
     if (snapshot.company.showCompanyStamp) {

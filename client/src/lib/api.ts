@@ -65,10 +65,7 @@ function shouldRefreshOnUnauthorized(path: string): boolean {
     && endpoint !== "/auth/logout";
 }
 
-export async function api<T>(
-  path: string,
-  options: RequestInit = {},
-): Promise<T> {
+async function sendRequest(path: string, options: RequestInit): Promise<Response> {
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
@@ -90,23 +87,42 @@ export async function api<T>(
     }
     response = await fetch(`${apiBase}${path}`, request);
   }
+  return response;
+}
+
+async function throwResponseError(response: Response, path: string): Promise<never> {
   const body = await responseBody(response);
-  if (!response.ok) {
-    const errorBody = body as ApiErrorBody | null;
-    const error = new ApiError(
-      errorBody?.error?.message || `Request failed (${response.status}).`,
-      response.status,
-      errorBody?.error?.code,
-    );
-    if (error.code === "PASSWORD_CHANGE_REQUIRED") {
-      window.dispatchEvent(new Event(PASSWORD_CHANGE_REQUIRED_EVENT));
-    }
-    if (response.status === 401 && shouldRefreshOnUnauthorized(path)) {
-      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: error.message }));
-    }
-    throw error;
+  const errorBody = body as ApiErrorBody | null;
+  const error = new ApiError(
+    errorBody?.error?.message || `Request failed (${response.status}).`,
+    response.status,
+    errorBody?.error?.code,
+  );
+  if (error.code === "PASSWORD_CHANGE_REQUIRED") {
+    window.dispatchEvent(new Event(PASSWORD_CHANGE_REQUIRED_EVENT));
   }
-  return body as T;
+  if (response.status === 401 && shouldRefreshOnUnauthorized(path)) {
+    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: error.message }));
+  }
+  throw error;
+}
+
+export async function api<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await sendRequest(path, options);
+  if (!response.ok) await throwResponseError(response, path);
+  return await responseBody(response) as T;
+}
+
+export async function apiBlob(
+  path: string,
+  options: RequestInit = {},
+): Promise<Blob> {
+  const response = await sendRequest(path, options);
+  if (!response.ok) await throwResponseError(response, path);
+  return response.blob();
 }
 
 export function apiUrl(path: string): string {

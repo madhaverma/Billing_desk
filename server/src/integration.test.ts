@@ -477,6 +477,11 @@ describe.skipIf(!mongoTestUri)("authentication and Admin API integration", () =>
     });
     expect(preview.snapshot.buyer.billingAddress).not.toHaveProperty("$__parent");
     expect(preview.snapshot.buyer.shippingAddress).not.toHaveProperty("$__parent");
+    const previewPdfResponse = await postJson("/api/client/bills/preview/pdf", billInput, clientCookie);
+    expect(previewPdfResponse.status).toBe(200);
+    expect(previewPdfResponse.headers.get("content-type")).toContain("application/pdf");
+    expect(previewPdfResponse.headers.get("content-disposition")).toContain("inline");
+    expect(Buffer.from(await previewPdfResponse.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
     expect(await Bill.countDocuments({ clientId })).toBe(billsBeforePreview);
     expect(await BillVersion.countDocuments({ clientId })).toBe(versionsBeforePreview);
 
@@ -658,6 +663,13 @@ describe.skipIf(!mongoTestUri)("authentication and Admin API integration", () =>
         totals: { grandTotal: "36.00" },
       },
     });
+    const updatePreviewPdf = await postJson(
+      `/api/client/bills/${billId}/preview/pdf`,
+      updatedBillInput,
+      clientCookie,
+    );
+    expect(updatePreviewPdf.status).toBe(200);
+    expect(Buffer.from(await updatePreviewPdf.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
 
     const billUpdate = await fetch(`${baseUrl}/api/client/bills/${billId}`, {
       method: "PATCH",

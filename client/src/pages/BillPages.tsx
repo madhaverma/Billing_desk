@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Download, Eye, FileCheck2, FileText, Pencil, Plus, Printer, Search, Trash2 } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, apiUrl } from "../lib/api";
+import { api, apiBlob, apiUrl } from "../lib/api";
 import type { BillInput, BillLineInput, BillSnapshot, Buyer, BuyerAddress, ClientProfile } from "../types";
 import { EmptyState, ErrorNotice, formatCurrency, formatDate, LoadingState, PageHeader, SectionHeading } from "../components/ui";
 
@@ -399,7 +399,7 @@ export function BillEditorPage() {
   const [buyers, setBuyers] = useState<Buyer[]>([]);
   const [form, setForm] = useState<BillForm>(() => newBillForm());
   const [billStatus, setBillStatus] = useState<"new" | BillRecord["status"]>("new");
-  const [preview, setPreview] = useState<BillSnapshot | null>(null);
+  const [previewPdfUrl, setPreviewPdfUrl] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -412,6 +412,7 @@ export function BillEditorPage() {
       setError("");
       setBillStatus("new");
       setShowPreview(false);
+      setPreviewPdfUrl("");
       try {
         const [profileResult, buyerResult] = await Promise.all([
           api<{ profile: ClientProfile }>("/client/profile"),
@@ -438,9 +439,14 @@ export function BillEditorPage() {
     return () => { active = false; };
   }, [billId]);
 
+  useEffect(() => {
+    if (!previewPdfUrl) return;
+    return () => URL.revokeObjectURL(previewPdfUrl);
+  }, [previewPdfUrl]);
+
   function updateForm<K extends keyof BillForm>(key: K, value: BillForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
-    setPreview(null);
+    setPreviewPdfUrl("");
   }
 
   function updateLine(index: number, key: keyof BillLineInput, value: string) {
@@ -448,12 +454,12 @@ export function BillEditorPage() {
       ...current,
       lineItems: current.lineItems.map((line, row) => row === index ? { ...line, [key]: value } : line),
     }));
-    setPreview(null);
+    setPreviewPdfUrl("");
   }
 
   function updateOtherDetail(key: keyof BillInput["otherDetails"], value: string) {
     setForm((current) => ({ ...current, otherDetails: { ...current.otherDetails, [key]: value } }));
-    setPreview(null);
+    setPreviewPdfUrl("");
   }
 
   function updateNewBuyerAddress(key: keyof BuyerAddress, value: string) {
@@ -464,7 +470,7 @@ export function BillEditorPage() {
         billingAddress: { ...current.newBuyer.billingAddress, [key]: value },
       },
     }));
-    setPreview(null);
+    setPreviewPdfUrl("");
   }
 
   async function getPreview() {
@@ -476,19 +482,26 @@ export function BillEditorPage() {
     setError("");
     try {
       const input = toApiInput(form);
-      const path = editing && billStatus !== "draft" ? `/client/bills/${billId}/preview` : "/client/bills/preview";
-      const result = await api<{ snapshot: BillSnapshot }>(path, {
+      const path = editing && billStatus !== "draft" ? `/client/bills/${billId}/preview/pdf` : "/client/bills/preview/pdf";
+      const pdf = await apiBlob(path, {
         method: "POST",
         body: JSON.stringify(input),
       });
-      setPreview(result.snapshot);
+      if (pdf.type !== "application/pdf") throw new Error("The preview response was not a PDF.");
+      setPreviewPdfUrl(URL.createObjectURL(pdf));
       setShowPreview(true);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Bill preview could not be prepared.");
       setShowPreview(false);
+      setPreviewPdfUrl("");
     } finally {
       setBusy(false);
     }
+  }
+
+  function closePreview() {
+    setShowPreview(false);
+    setPreviewPdfUrl("");
   }
 
   async function saveBill() {
@@ -535,7 +548,7 @@ export function BillEditorPage() {
         },
       );
       setBillStatus("draft");
-      setPreview(null);
+      setPreviewPdfUrl("");
       setShowPreview(false);
       if (!billId) navigate(`/app/bills/${result.bill.id}/edit`, { replace: true });
     } catch (requestError) {
@@ -548,15 +561,15 @@ export function BillEditorPage() {
   if (loading) return <LoadingState label={editing ? "Loading bill for editing" : "Preparing a new bill"} />;
   if (!profile) return <div className="page-stack"><PageHeader title={editing ? "Edit bill" : "Create a bill"} /><ErrorNotice message={error || "Company profile could not be loaded."} /></div>;
 
-  if (showPreview && preview) {
+  if (showPreview && previewPdfUrl) {
     return (
       <div className="page-stack">
         <PageHeader
           title={billStatus === "draft" ? "Review bill draft" : editing ? "Review bill changes" : "Review bill"}
-          description="Check the company, buyer, line items, and totals before generating or saving."
+          description="Review this PDF before generating the bill or saving changes."
           action={
             <div className="button-row">
-              <button className="button button--secondary" type="button" onClick={() => setShowPreview(false)}><ArrowLeft size={16} />Back to bill form</button>
+              <button className="button button--secondary" type="button" onClick={closePreview}><ArrowLeft size={16} />Back to bill form</button>
               {(billStatus === "new" || billStatus === "draft") && (
                 <button className="button button--secondary" type="button" disabled={busy} onClick={() => void saveDraft()}>
                   {busy ? "Saving draft…" : "Save as draft"}
@@ -569,9 +582,12 @@ export function BillEditorPage() {
           }
         />
         {error && <ErrorNotice message={error} />}
-        <InvoicePreview snapshot={preview} />
+        <section className="surface-panel pdf-preview-panel">
+          <SectionHeading title="Bill PDF preview" />
+          <iframe className="pdf-preview-frame" src={previewPdfUrl} title="Generated-format bill PDF preview" />
+        </section>
         <div className="review-actions">
-          <button className="button button--secondary" type="button" onClick={() => setShowPreview(false)}><ArrowLeft size={16} />Make changes</button>
+          <button className="button button--secondary" type="button" onClick={closePreview}><ArrowLeft size={16} />Make changes</button>
         </div>
       </div>
     );
@@ -697,12 +713,12 @@ export function BillEditorPage() {
                     <SelectField label={`Item ${index + 1} unit`} value={line.uom} options={["KGS", "PCS", "NOS", "MTR", "LTR", "BOX", "BAG", "TON", "CUSTOM"]} onChange={(value) => updateLine(index, "uom", value as BillLineInput["uom"])} />
                     {line.uom === "CUSTOM" && <Field label={`Item ${index + 1} custom unit`} required value={line.customUnit} onChange={(value) => updateLine(index, "customUnit", value)} maxLength={24} />}
                     <Field label={`Item ${index + 1} rate`} type="number" required value={line.rate} onChange={(value) => updateLine(index, "rate", value)} min="0" step="0.0001" />
-                    {form.lineItems.length > 1 && <button className="button button--text button--danger-text line-item__remove" type="button" aria-label={`Remove item ${index + 1}`} onClick={() => { setForm((current) => ({ ...current, lineItems: current.lineItems.filter((_, row) => row !== index) })); setPreview(null); }}><Trash2 size={16} />Remove</button>}
+                    {form.lineItems.length > 1 && <button className="button button--text button--danger-text line-item__remove" type="button" aria-label={`Remove item ${index + 1}`} onClick={() => { setForm((current) => ({ ...current, lineItems: current.lineItems.filter((_, row) => row !== index) })); setPreviewPdfUrl(""); }}><Trash2 size={16} />Remove</button>}
                   </div>
                 </fieldset>
               ))}
             </div>
-            <button className="button button--secondary" type="button" disabled={form.lineItems.length >= 100} onClick={() => { setForm((current) => ({ ...current, lineItems: [...current.lineItems, blankLine()] })); setPreview(null); }}>
+            <button className="button button--secondary" type="button" disabled={form.lineItems.length >= 100} onClick={() => { setForm((current) => ({ ...current, lineItems: [...current.lineItems, blankLine()] })); setPreviewPdfUrl(""); }}>
               <Plus size={16} />Add line item
             </button>
           </section>
@@ -722,7 +738,7 @@ export function BillEditorPage() {
                   sgstRate: mode === "interState" ? "0" : current.sgstRate,
                   igstRate: mode === "intraState" ? "0" : current.igstRate,
                 }));
-                setPreview(null);
+                setPreviewPdfUrl("");
               }} />
               {form.taxMode === "intraState" ? (
                 <>
@@ -916,113 +932,6 @@ export function BillPrintPage() {
       <p className="print-fallback">If your browser cannot print the preview, download the PDF and print it from your device’s PDF viewer.</p>
     </div>
   );
-}
-
-function InvoicePreview({ snapshot }: { snapshot: BillSnapshot }) {
-  const buyer = snapshot.buyer;
-  const address = snapshot.company.address;
-  const buyerBillingAddress = buyer.billingAddress as Record<string, unknown> | undefined;
-  const buyerShippingAddress = buyer.shippingAddress as Record<string, unknown> | undefined;
-  const companyAddressLine = [
-    address.line1,
-    address.line2,
-    address.area,
-    address.city,
-    address.state,
-    address.pin,
-  ].filter(Boolean).map(String).join(", ");
-  const buyerAddressLine = [
-    buyerBillingAddress?.line1,
-    buyerBillingAddress?.city,
-    buyerBillingAddress?.state,
-  ].filter(Boolean).map(String).join(", ");
-  const buyerShippingLine = [
-    buyerShippingAddress?.line1,
-    buyerShippingAddress?.city,
-    buyerShippingAddress?.state,
-  ].filter(Boolean).map(String).join(", ");
-  const otherDetails = snapshot.otherDetails;
-
-  return (
-    <article className="invoice-preview">
-      <header className="invoice-preview__company">
-        {snapshot.company.showLogo && snapshot.company.logoDataUrl && <img src={snapshot.company.logoDataUrl} alt="Company logo" />}
-        <div>
-          <p>{snapshot.company.gstin && `GSTIN ${snapshot.company.gstin}`}</p>
-          <h2>{snapshot.company.tradeName || snapshot.company.legalName}</h2>
-          <span>{snapshot.company.businessDescription}</span>
-          <small>{companyAddressLine}</small>
-          <small>{snapshot.company.email}{snapshot.company.phone ? ` · ${snapshot.company.phone}` : ""}</small>
-        </div>
-        <strong className="invoice-title">Bill</strong>
-      </header>
-      <div className="invoice-meta-grid">
-        <div><span>Invoice No. :</span><strong>{snapshot.invoice.billNumber === "PREVIEW" ? "Enter invoice number" : snapshot.invoice.billNumber}</strong></div>
-        <div><span>Invoice date</span><strong>{formatDate(snapshot.invoice.date)}</strong></div>
-        <div><span>Financial year</span><strong>{snapshot.invoice.financialYear}</strong></div>
-        <div><span>Reverse charge</span><strong>{snapshot.invoice.reverseCharge ? "Yes" : "No"}</strong></div>
-      </div>
-      <div className="invoice-party-grid">
-        <section><span>Bill to</span><strong>{String(buyer.name ?? "")}</strong><small>{buyerAddressLine ? `Billing: ${buyerAddressLine}` : "Billing address not recorded"}</small><small>{buyerShippingLine ? `Shipping: ${buyerShippingLine}` : "Shipping address not recorded"}</small><small>{buyer.gstin ? `GSTIN ${String(buyer.gstin)}` : "GSTIN not recorded"}{buyer.stateCode ? ` · State code ${String(buyer.stateCode)}` : ""}</small></section>
-        <section><span>Order and delivery</span><small>{otherDetails.purchaseOrderNumber ? `Purchase order ${otherDetails.purchaseOrderNumber}${otherDetails.purchaseOrderDate ? ` · ${formatDate(otherDetails.purchaseOrderDate)}` : ""}` : "Purchase order not recorded"}</small><small>{otherDetails.placeOfSupply ? `Place of supply: ${otherDetails.placeOfSupply}` : "Place of supply not recorded"}</small><small>{otherDetails.timeOfSupply ? `Time of supply: ${otherDetails.timeOfSupply}` : "Time of supply not recorded"}</small><small>{otherDetails.grNumber ? `G.R. ${otherDetails.grNumber}${otherDetails.grDate ? ` · ${formatDate(otherDetails.grDate)}` : ""}` : "G.R. not recorded"}</small><small>{otherDetails.vehicleNumber ? `Vehicle ${otherDetails.vehicleNumber}` : "Vehicle not recorded"}</small><small>{otherDetails.transport ? `Transport: ${otherDetails.transport}` : "Transport not recorded"}</small></section>
-      </div>
-      <div className="invoice-table-scroll">
-        <table className="invoice-table">
-          <thead><tr><th>Sr.</th><th>Description</th><th>HSN/SAC</th><th>Qty</th><th>UOM</th><th>Rate</th><th>Amount</th></tr></thead>
-          <tbody>{snapshot.lineItems.map((item, index) => (
-            <tr key={`${index}-${item.description}`}><td>{index + 1}</td><td>{item.description}</td><td>{item.hsnSac}</td><td>{item.quantity}</td><td>{item.uom === "CUSTOM" ? item.customUnit : item.uom}</td><td>{formatCurrency(item.rate)}</td><td>{formatCurrency(item.amount)}</td></tr>
-          ))}</tbody>
-        </table>
-      </div>
-      <div className="invoice-bottom-grid">
-        <div className="invoice-words"><span>Amount in words</span><p>{snapshot.totals.amountInWords}</p></div>
-        <dl className="invoice-totals">
-          <Row label="Total sale value" value={snapshot.totals.totalSaleValue} />
-          <Row label="Discount" value={snapshot.totals.discount} />
-          <Row label="Taxable value" value={snapshot.totals.taxableValue} />
-          <Row
-            label="Packaging / Insurance Charges"
-            value={snapshot.totals.otherCharges
-              ?? combineLegacyCharges(snapshot.totals.freight, snapshot.totals.packaging, snapshot.totals.insurance)}
-          />
-          <Row label="Taxable value after charges" value={snapshot.totals.taxableValueAfterCharges} />
-          {snapshot.tax.mode === "intraState" ? (
-            <>
-              <Row label={`CGST @ ${snapshot.tax.cgstRate}%`} value={snapshot.totals.cgst} />
-              <Row label={`SGST @ ${snapshot.tax.sgstRate}%`} value={snapshot.totals.sgst} />
-            </>
-          ) : <Row label={`IGST @ ${snapshot.tax.igstRate}%`} value={snapshot.totals.igst} />}
-          <Row label="Round off" value={snapshot.totals.roundOff} />
-          <Row label="Grand total" value={snapshot.totals.grandTotal} strong />
-        </dl>
-      </div>
-      {snapshot.invoice.reverseCharge && (
-        <div className="invoice-reverse-charge">
-          <strong>Bill amount subject to reverse charges</strong>
-          <dl>
-            <Row label="Taxable amount" value={snapshot.totals.taxableValueAfterCharges} />
-            <Row label="CGST" value={snapshot.totals.cgst} />
-            <Row label="SGST" value={snapshot.totals.sgst} />
-            <Row label="IGST" value={snapshot.totals.igst} />
-            <Row label="Total tax" value={snapshot.totals.totalTax} strong />
-          </dl>
-        </div>
-      )}
-      <footer className="invoice-preview__footer">
-        <div><strong>Terms and conditions</strong><p>{snapshot.termsAndConditions || "As agreed between the parties."}</p><small>{snapshot.declaration} E. & O.E.</small></div>
-        {(snapshot.company.showSignature || snapshot.company.showCompanyStamp) && (
-          <div className="invoice-signature">
-            {snapshot.company.showCompanyStamp && <span className="invoice-stamp">Company stamp</span>}
-            {snapshot.company.showSignature && <strong>For {snapshot.company.tradeName || snapshot.company.legalName}<small>Authorized Signatory</small></strong>}
-          </div>
-        )}
-      </footer>
-    </article>
-  );
-}
-
-function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return <div className={strong ? "invoice-total-row invoice-total-row--strong" : "invoice-total-row"}><dt>{label}</dt><dd>{formatCurrency(value)}</dd></div>;
 }
 
 function Field({

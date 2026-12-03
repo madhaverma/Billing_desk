@@ -11,6 +11,7 @@
 - Added unit and MongoDB integration tests for authentication, Admin workflows, onboarding, buyer isolation, bill generation/editing, concurrent numbering, historical snapshots/PDFs, print logging, and cross-Client access denial.
 - Added `docs/DEVELOPMENT_LOG.md` and recorded the implementation and verification milestones.
 - Implemented the React/Vite frontend: shared login and protected role routes, Admin account management, Client onboarding/settings, buyers, bill creation and server-calculated preview, bill history/version selection, PDF preview/download, and print workflow.
+- Replaced the editor's separate HTML review with a transient server-rendered PDF using the same snapshot and PDF renderer as generated bills; filled available item-table space, clarified price columns, added a signature area, and aligned tax/reverse-charge details.
 - Added audited permanent bill deletion, including all saved versions, to the routed bill list in `client/src/pages/BillPages.tsx`.
 - Added the Vite `/api` proxy, responsive application shell, accessible forms, dark theme, and mobile layouts; corrected a bill-preview horizontal overflow found during browser checks.
 - Updated bill edit preview/save behavior to retain the selected bill’s prior buyer snapshot when the buyer itself is unchanged.

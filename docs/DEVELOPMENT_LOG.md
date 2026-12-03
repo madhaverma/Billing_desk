@@ -8,6 +8,14 @@ Implementation notes for the Client Billing Platform. Add a dated entry for each
 - Wired the action into the bill-list component used by `/app/bills`, so the deployed route displays the delete control.
 - Added MongoDB integration assertions for deletion, cross-Client authorization, removed bill versions, inaccessible deleted bill/PDF routes, and dashboard totals.
 
+## 2026-12-03 — Match bill review preview to generated PDF
+
+- Replaced the editor's separate HTML invoice preview with a transient PDF preview; both new bills and edits use the same prepared snapshot and PDF renderer as generated bills.
+- Added authenticated PDF preview endpoints for new bills and issued-bill edits without persisting preview requests.
+- Expanded short-bill item tables into available page space, adjusted numeric column widths/alignment, and added a visible signature box and signing line.
+- Made PDF tax rows follow the selected tax mode and added the reverse-charge details shown for applicable bills.
+- Added PDF layout and API integration coverage. Verified client/server builds, server typecheck, 18 server tests, and the MongoDB integration test; visually inspected a generated-format PDF.
+
 ## 2026-11-20 — Project initialization
 
 - Read the product prompt, project instructions, README, and existing project memory.

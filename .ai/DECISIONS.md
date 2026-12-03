@@ -24,6 +24,12 @@
 - Rationale: let Clients fully remove unwanted bills from their workspace when explicitly confirmed.
 - Consequence: the operation cannot be undone, the deleted bill's invoice number is no longer reserved by the bill record, and the confirmed action is available from the routed bill list.
 
+## Bill Preview and PDF Layout
+
+- Decision: render the bill editor's review preview with the same server PDF renderer and prepared snapshot used by generated bills; preview requests do not persist a bill.
+- Rationale: prevent differences in bill details and layout between the review screen and final PDF.
+- Consequence: the review screen displays the generated-format PDF directly; item tables use available page space, taxes follow the selected tax mode, reverse-charge details are shown when enabled, and signature preferences produce a designated signing area.
+
 ## Shared Instructions
 
 - `AGENTS.md` remains the source of truth; agent adapters stay thin to reduce instruction drift.

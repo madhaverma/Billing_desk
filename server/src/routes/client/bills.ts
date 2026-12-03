@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { Types } from "mongoose";
 import { z } from "zod";
 import { AuditLog } from "../../models/AuditLog.js";
@@ -42,6 +42,48 @@ function normalizeBuyerName(name: string): string {
 
 function cleanFilename(value: string): string {
   return value.replace(/[^A-Za-z0-9._-]/g, "-");
+}
+
+type BillPreviewInput = z.infer<typeof billInputSchema>;
+type ExistingBillPreview = {
+  billNumber: string;
+  financialYear: string;
+  currentSnapshot: unknown;
+  buyerId?: { toString(): string } | null;
+};
+
+async function prepareBillPreviewSnapshot(
+  clientId: string,
+  input: BillPreviewInput,
+  existingBill?: ExistingBillPreview,
+): Promise<BillSnapshot> {
+  const billNumber = existingBill?.billNumber ?? (input.billNumber || "PREVIEW");
+  const financialYear = existingBill?.financialYear ?? financialYearFor(input.invoiceDate);
+  const prepared = await prepareBill(clientId, billNumber, financialYear, input);
+  if (!existingBill) return prepared.snapshot;
+
+  const currentSnapshot = existingBill.currentSnapshot as BillSnapshot;
+  if (input.companyAddressId === undefined && input.gstRegistrationId === undefined) {
+    prepared.snapshot.company = currentSnapshot.company;
+    prepared.snapshot.termsAndConditions = currentSnapshot.termsAndConditions;
+  }
+  if (!input.buyer && input.buyerId === existingBill.buyerId?.toString()) {
+    prepared.snapshot.buyer = currentSnapshot.buyer;
+  }
+  return prepared.snapshot;
+}
+
+function sendPdfResponse(
+  response: Response,
+  pdf: Buffer,
+  disposition: "inline" | "attachment",
+  filename: string,
+): void {
+  response.setHeader("Content-Type", "application/pdf");
+  response.setHeader("Content-Disposition", `${disposition}; filename="${cleanFilename(filename)}"`);
+  response.setHeader("Content-Length", pdf.length);
+  response.setHeader("Cache-Control", "private, no-store");
+  response.send(pdf);
 }
 
 async function persistNewBuyer(
@@ -210,14 +252,25 @@ billsRouter.post("/preview", async (request, response) => {
   }
 
   try {
-    const financialYear = financialYearFor(parsed.data.invoiceDate);
-    const prepared = await prepareBill(
-      request.user!.clientId!,
-      parsed.data.billNumber || "PREVIEW",
-      financialYear,
-      parsed.data,
-    );
-    response.json({ snapshot: prepared.snapshot });
+    const snapshot = await prepareBillPreviewSnapshot(request.user!.clientId!, parsed.data);
+    response.json({ snapshot });
+  } catch (error) {
+    if (sendBuildError(error, response)) return;
+    throw error;
+  }
+});
+
+billsRouter.post("/preview/pdf", async (request, response) => {
+  const parsed = billInputSchema.safeParse(request.body);
+  if (!parsed.success) {
+    response.status(400).json({ error: { code: "INVALID_INPUT", message: "Bill details are invalid." } });
+    return;
+  }
+
+  try {
+    const snapshot = await prepareBillPreviewSnapshot(request.user!.clientId!, parsed.data);
+    const pdf = await renderBillPdf(snapshot);
+    sendPdfResponse(response, pdf, "inline", "bill-preview.pdf");
   } catch (error) {
     if (sendBuildError(error, response)) return;
     throw error;
@@ -540,16 +593,36 @@ billsRouter.post("/:billId/preview", async (request, response) => {
     return;
   }
   try {
-    const prepared = await prepareBill(clientId, bill.billNumber, bill.financialYear, parsed.data);
-    const currentSnapshot = bill.currentSnapshot as BillSnapshot;
-    if (parsed.data.companyAddressId === undefined && parsed.data.gstRegistrationId === undefined) {
-      prepared.snapshot.company = currentSnapshot.company;
-      prepared.snapshot.termsAndConditions = currentSnapshot.termsAndConditions;
-    }
-    if (!parsed.data.buyer && parsed.data.buyerId === bill.buyerId?.toString()) {
-      prepared.snapshot.buyer = currentSnapshot.buyer;
-    }
-    response.json({ snapshot: prepared.snapshot });
+    const snapshot = await prepareBillPreviewSnapshot(clientId, parsed.data, bill);
+    response.json({ snapshot });
+  } catch (error) {
+    if (sendBuildError(error, response)) return;
+    throw error;
+  }
+});
+
+billsRouter.post("/:billId/preview/pdf", async (request, response) => {
+  const parsedId = objectIdSchema.safeParse(request.params.billId);
+  const parsed = billInputSchema.safeParse(request.body);
+  if (!parsedId.success || !parsed.success) {
+    response.status(400).json({ error: { code: "INVALID_INPUT", message: "Bill ID or details are invalid." } });
+    return;
+  }
+
+  const clientId = request.user!.clientId!;
+  const bill = await Bill.findOne({ _id: parsedId.data, clientId });
+  if (!bill) {
+    response.status(404).json({ error: { code: "BILL_NOT_FOUND", message: "Bill was not found." } });
+    return;
+  }
+  if (bill.status === "draft") {
+    response.status(409).json({ error: { code: "BILL_NOT_GENERATED", message: "Generate this draft before previewing it as an issued bill." } });
+    return;
+  }
+  try {
+    const snapshot = await prepareBillPreviewSnapshot(clientId, parsed.data, bill);
+    const pdf = await renderBillPdf(snapshot);
+    sendPdfResponse(response, pdf, "inline", `${bill.billNumber}-preview.pdf`);
   } catch (error) {
     if (sendBuildError(error, response)) return;
     throw error;
