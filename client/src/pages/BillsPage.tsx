@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, FilePlus2, Printer, Search } from "lucide-react";
+import { Download, FilePlus2, Printer, Search, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, apiUrl } from "../lib/api";
 import { EmptyState, ErrorNotice, formatCurrency, formatDate, LoadingState, PageHeader } from "../components/ui";
@@ -30,6 +30,8 @@ export function BillsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [deletingBillId, setDeletingBillId] = useState("");
 
   useEffect(() => {
     const timer = window.setTimeout(() => setSearch(query.trim()), 250);
@@ -56,6 +58,28 @@ export function BillsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  async function deleteBill(bill: BillRow) {
+    const billLabel = bill.billNumber ?? "this draft";
+    if (!window.confirm(`Permanently delete ${billLabel} and all its saved versions? This cannot be undone. An audit event will be retained.`)) return;
+
+    setDeletingBillId(bill.id);
+    setError("");
+    setNotice("");
+    try {
+      await api<void>(`/client/bills/${bill.id}`, { method: "DELETE" });
+      setNotice(`${billLabel} and its saved versions were permanently deleted.`);
+      if (bills.length === 1 && page > 1) {
+        setPage((current) => current - 1);
+      } else {
+        await load();
+      }
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Bill could not be deleted.");
+    } finally {
+      setDeletingBillId("");
+    }
+  }
+
   return (
     <div className="page-stack">
       <PageHeader
@@ -64,6 +88,7 @@ export function BillsPage() {
         action={<Link className="button button--primary" to="/app/bills/new"><FilePlus2 size={17} />Create a bill</Link>}
       />
       {error && <ErrorNotice message={error} onRetry={() => void load()} />}
+      {notice && <div className="notice notice--success" role="status">{notice}</div>}
       <section className="surface-panel">
         <div className="filter-toolbar bill-filter-toolbar">
           <label className="search-field">
@@ -111,6 +136,7 @@ export function BillsPage() {
                         <Link className="icon-link" to={`/app/bills/${bill.id}`} aria-label={`View ${bill.billNumber}`}><Search size={16} /></Link>
                         <a className="icon-link" href={apiUrl(`/client/bills/${bill.id}/pdf/download`)} aria-label={`Download PDF for ${bill.billNumber}`}><Download size={16} /></a>
                         <Link className="icon-link" to={`/app/bills/${bill.id}/print`} aria-label={`Print ${bill.billNumber}`}><Printer size={16} /></Link>
+                        <button className="icon-link icon-link--danger" type="button" aria-label={`Delete ${bill.billNumber ?? "draft"}`} title="Delete bill" disabled={deletingBillId === bill.id} onClick={() => void deleteBill(bill)}><Trash2 size={16} /></button>
                       </td>
                     </tr>
                   ))}

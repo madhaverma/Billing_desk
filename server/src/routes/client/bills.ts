@@ -759,6 +759,35 @@ billsRouter.patch("/:billId", async (request, response) => {
   });
 });
 
+billsRouter.delete("/:billId", async (request, response) => {
+  const parsedId = objectIdSchema.safeParse(request.params.billId);
+  if (!parsedId.success) {
+    response.status(400).json({ error: { code: "INVALID_INPUT", message: "Bill ID is invalid." } });
+    return;
+  }
+
+  const clientId = request.user!.clientId!;
+  const bill = await Bill.findOne({ _id: parsedId.data, clientId });
+  if (!bill) {
+    response.status(404).json({ error: { code: "BILL_NOT_FOUND", message: "Bill was not found." } });
+    return;
+  }
+
+  await BillVersion.deleteMany({ billId: bill._id, clientId });
+  await bill.deleteOne();
+
+  await AuditLog.create({
+    actorUserId: request.user!.id,
+    actorRole: "client",
+    clientId,
+    action: "client.bill.deleted",
+    entityType: "Bill",
+    entityId: bill._id,
+    details: { billNumber: bill.status === "draft" ? null : bill.billNumber, status: bill.status },
+  });
+  response.status(204).end();
+});
+
 billsRouter.post("/:billId/print", async (request, response) => {
   const parsedId = objectIdSchema.safeParse(request.params.billId);
   const parsedBody = printBodySchema.safeParse(request.body ?? {});

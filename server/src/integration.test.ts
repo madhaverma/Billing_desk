@@ -726,11 +726,46 @@ describe.skipIf(!mongoTestUri)("authentication and Admin API integration", () =>
       headers: { Cookie: secondClientCookie },
     });
     expect(crossClientBill.status).toBe(404);
+    const crossClientBillDelete = await fetch(`${baseUrl}/api/client/bills/${billId}`, {
+      method: "DELETE",
+      headers: { Origin: origin, Cookie: secondClientCookie },
+    });
+    expect(crossClientBillDelete.status).toBe(404);
+    expect(await Bill.exists({ _id: billId, clientId })).toBeTruthy();
 
     const dashboard = await fetch(`${baseUrl}/api/client/dashboard`, {
       headers: { Cookie: clientCookie },
     });
     await expect(dashboard.json()).resolves.toMatchObject({ totalBills: 5, billsThisMonth: 5 });
+
+    const deleteBillResponse = await fetch(`${baseUrl}/api/client/bills/${billId}`, {
+      method: "DELETE",
+      headers: { Origin: origin, Cookie: clientCookie },
+    });
+    expect(deleteBillResponse.status).toBe(204);
+    expect(await Bill.exists({ _id: billId, clientId })).toBeFalsy();
+    expect(await BillVersion.countDocuments({ billId, clientId })).toBe(0);
+    expect(await AuditLog.exists({ clientId, entityId: billId, action: "client.bill.deleted" })).toBeTruthy();
+
+    const billsAfterDelete = await fetch(`${baseUrl}/api/client/bills`, {
+      headers: { Cookie: clientCookie },
+    });
+    const remainingBills = await billsAfterDelete.json() as { bills: Array<{ id: string }> };
+    expect(remainingBills.bills.some((bill) => bill.id === billId)).toBe(false);
+
+    const deletedBillDetail = await fetch(`${baseUrl}/api/client/bills/${billId}`, {
+      headers: { Cookie: clientCookie },
+    });
+    expect(deletedBillDetail.status).toBe(404);
+    const deletedBillPdf = await fetch(`${baseUrl}/api/client/bills/${billId}/pdf`, {
+      headers: { Cookie: clientCookie },
+    });
+    expect(deletedBillPdf.status).toBe(404);
+
+    const dashboardAfterDelete = await fetch(`${baseUrl}/api/client/dashboard`, {
+      headers: { Cookie: clientCookie },
+    });
+    await expect(dashboardAfterDelete.json()).resolves.toMatchObject({ totalBills: 4, billsThisMonth: 4 });
 
     const deniedOverview = await fetch(`${baseUrl}/api/admin/overview`, {
       headers: { Cookie: clientCookie },

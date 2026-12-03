@@ -18,6 +18,12 @@
 - User confirmation: no external brand reference is available; proceed with this direction.
 - Consequence: keep the interface operational and document-focused rather than importing a marketing template or external brand assets.
 
+## Bill Deletion
+
+- Decision: permanent bill deletion removes the bill and all saved versions, while retaining an audit event describing the deletion.
+- Rationale: let Clients fully remove unwanted bills from their workspace when explicitly confirmed.
+- Consequence: the operation cannot be undone, and the deleted bill's invoice number is no longer reserved by the bill record.
+
 ## Shared Instructions
 
 - `AGENTS.md` remains the source of truth; agent adapters stay thin to reduce instruction drift.

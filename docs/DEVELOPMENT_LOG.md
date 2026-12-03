@@ -2,6 +2,11 @@
 
 Implementation notes for the Client Billing Platform. Add a dated entry for each meaningful implementation or verification milestone; keep credentials and token values out of this log.
 
+## 2026-12-03 — Audited bill deletion
+
+- Added a confirmed hard-delete action to bill history. Deletion permanently removes the bill and its saved versions while recording a Client-scoped audit event.
+- Added MongoDB integration assertions for deletion, cross-Client authorization, removed bill versions, inaccessible deleted bill/PDF routes, and dashboard totals.
+
 ## 2026-11-20 — Project initialization
 
 - Read the product prompt, project instructions, README, and existing project memory.
