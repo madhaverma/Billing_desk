@@ -22,7 +22,7 @@
 
 - Decision: permanent bill deletion removes the bill and all saved versions, while retaining an audit event describing the deletion.
 - Rationale: let Clients fully remove unwanted bills from their workspace when explicitly confirmed.
-- Consequence: the operation cannot be undone, and the deleted bill's invoice number is no longer reserved by the bill record.
+- Consequence: the operation cannot be undone, the deleted bill's invoice number is no longer reserved by the bill record, and the confirmed action is available from the routed bill list.
 
 ## Shared Instructions
 

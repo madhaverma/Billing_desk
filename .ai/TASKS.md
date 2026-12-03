@@ -9,7 +9,7 @@
 - Implement bill calculations, financial-year numbering, immutable snapshots/versioning, PDF preview/download, print-event recording, and Client dashboard.
 - Implement the React login, role-aware Admin and Client workspaces, onboarding/settings, buyer management, and activity views.
 - Implement the bill editor, authoritative preview, version history, PDF preview/download, and print workflow.
-- Implement audited permanent deletion of bills and saved versions.
+- Implement audited permanent deletion of bills and saved versions in the routed bill-list UI.
 - Document API/client setup, Vite proxy, and the current implementation in the README and development log.
 - Verify core API behavior using unit tests and MongoDB-backed integration tests.
 - Verify live browser bill generation, versioned editing, PDF delivery, and print-event audit logging against an isolated development database.

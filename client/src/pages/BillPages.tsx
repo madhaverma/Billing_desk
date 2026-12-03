@@ -221,6 +221,8 @@ export function BillsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [deletingBillId, setDeletingBillId] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -242,6 +244,28 @@ export function BillsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  async function deleteBill(bill: BillListRow) {
+    const billLabel = bill.billNumber ?? "this draft";
+    if (!window.confirm(`Permanently delete ${billLabel} and all its saved versions? This cannot be undone. An audit event will be retained.`)) return;
+
+    setDeletingBillId(bill.id);
+    setError("");
+    setNotice("");
+    try {
+      await api<void>(`/client/bills/${bill.id}`, { method: "DELETE" });
+      setNotice(`${billLabel} and its saved versions were permanently deleted.`);
+      if (bills.length === 1 && page > 1) {
+        setPage((current) => current - 1);
+      } else {
+        await load();
+      }
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Bill could not be deleted.");
+    } finally {
+      setDeletingBillId("");
+    }
+  }
+
   function clearFilters() {
     setQuery("");
     setStatus("all");
@@ -259,6 +283,7 @@ export function BillsPage() {
         action={<Link className="button button--primary" to="/app/bills/new"><Plus size={17} />Create a bill</Link>}
       />
       {error && <ErrorNotice message={error} onRetry={() => void load()} />}
+      {notice && <div className="notice notice--success" role="status">{notice}</div>}
       <section className="surface-panel">
         <div className="filter-toolbar bill-filter-toolbar">
           <label className="search-field">
@@ -332,6 +357,16 @@ export function BillsPage() {
                               <a className="icon-link" href={apiUrl(`/client/bills/${bill.id}/pdf/download`)} aria-label={`Download PDF for ${bill.billNumber}`}><Download size={16} /></a>
                             </>
                           )}
+                          <button
+                            className="icon-link icon-link--danger"
+                            type="button"
+                            aria-label={`Delete ${bill.billNumber ?? "draft"}`}
+                            title="Delete bill"
+                            disabled={Boolean(deletingBillId)}
+                            onClick={() => void deleteBill(bill)}
+                          >
+                            <Trash2 size={16} />
+                          </button>
                         </span>
                       </td>
                     </tr>

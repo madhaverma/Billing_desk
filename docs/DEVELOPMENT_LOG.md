@@ -5,6 +5,7 @@ Implementation notes for the Client Billing Platform. Add a dated entry for each
 ## 2026-12-03 — Audited bill deletion
 
 - Added a confirmed hard-delete action to bill history. Deletion permanently removes the bill and its saved versions while recording a Client-scoped audit event.
+- Wired the action into the bill-list component used by `/app/bills`, so the deployed route displays the delete control.
 - Added MongoDB integration assertions for deletion, cross-Client authorization, removed bill versions, inaccessible deleted bill/PDF routes, and dashboard totals.
 
 ## 2026-11-20 — Project initialization
