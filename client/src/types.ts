@@ -7,6 +7,7 @@ export type SessionUser = {
   role: UserRole;
   clientId: string | null;
   onboardingCompleted: boolean;
+  bankDetailsCompleted: boolean;
   mustChangePassword: boolean;
 };
 
@@ -65,6 +66,13 @@ export type InvoicePreferences = {
   defaultGstRegistrationId: string | null;
 };
 
+export type BankDetails = {
+  bankName: string;
+  branch: string;
+  accountNumber: string;
+  ifsc: string;
+};
+
 export type ClientProfile = {
   _id: string;
   legalName: string;
@@ -77,6 +85,7 @@ export type ClientProfile = {
   addresses: Address[];
   gstRegistrations: GstRegistration[];
   invoicePreferences: InvoicePreferences;
+  bankDetails: BankDetails;
 };
 
 export type BuyerAddress = {
@@ -157,6 +166,7 @@ export type BillSnapshot = {
     showLogo: boolean;
     showSignature: boolean;
     showCompanyStamp: boolean;
+    bankDetails?: BankDetails;
   };
   invoice: {
     billNumber: string;

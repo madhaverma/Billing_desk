@@ -3,7 +3,7 @@ import { ArrowRight, Building2, Check, Plus, Trash2, Upload } from "lucide-react
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { api } from "../lib/api";
-import type { Address, ClientProfile, Contact, GstRegistration, InvoicePreferences } from "../types";
+import type { Address, BankDetails, ClientProfile, Contact, GstRegistration, InvoicePreferences } from "../types";
 import { ErrorNotice, LoadingState, PageHeader, SectionHeading } from "../components/ui";
 
 type OnboardingDraft = {
@@ -15,6 +15,7 @@ type OnboardingDraft = {
   contactPhone: string;
   contactEmail: string;
   address: Address;
+  bankDetails: BankDetails;
 };
 
 const blankAddress = (isDefault = false): Address => ({
@@ -43,6 +44,7 @@ export function OnboardingPage() {
     contactPhone: "",
     contactEmail: user?.email ?? "",
     address: blankAddress(true),
+    bankDetails: { bankName: "", branch: "", accountNumber: "", ifsc: "" },
   });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -66,6 +68,7 @@ export function OnboardingPage() {
           contactPhone: contact?.phone || "",
           contactEmail: contact?.email || current.contactEmail,
           address: { ...blankAddress(true), ...address },
+          bankDetails: profile.bankDetails ?? { bankName: "", branch: "", accountNumber: "", ifsc: "" },
         }));
       })
       .catch((requestError) => {
@@ -106,6 +109,7 @@ export function OnboardingPage() {
             isDefault: true,
           }],
           addresses: [{ ...draft.address, isDefault: true }],
+          bankDetails: draft.bankDetails,
         }),
       });
       await api("/client/profile/onboarding/complete", { method: "POST", body: JSON.stringify({}) });
@@ -135,7 +139,7 @@ export function OnboardingPage() {
           <span className="onboarding-icon"><Building2 size={20} /></span>
           <p className="eyebrow">First, your company</p>
           <h1>Set up the details shown on your bills.</h1>
-          <p>Your company name, contact, and registered address are required before you can create a bill.</p>
+          <p>Your company name, contact, registered address, and bank details are required before you can create a bill.</p>
         </div>
         {error && <ErrorNotice message={error} />}
         <form className="form-grid" onSubmit={(event) => void completeSetup(event)}>
@@ -169,6 +173,20 @@ export function OnboardingPage() {
           <Field label="State code" value={draft.address.stateCode} onChange={(value) => setDraft({ ...draft, address: { ...draft.address, stateCode: value } })} maxLength={4} />
           <Field label="PIN code" value={draft.address.pin} onChange={(value) => setDraft({ ...draft, address: { ...draft.address, pin: value } })} maxLength={12} />
           <Field label="Country" value={draft.address.country} onChange={(value) => setDraft({ ...draft, address: { ...draft.address, country: value } })} />
+          <div className="form-section-label form-grid__wide"><span>Bank details</span></div>
+          <Field label="Bank name" required value={draft.bankDetails.bankName} onChange={(value) => setDraft({ ...draft, bankDetails: { ...draft.bankDetails, bankName: value } })} />
+          <Field label="Branch" required value={draft.bankDetails.branch} onChange={(value) => setDraft({ ...draft, bankDetails: { ...draft.bankDetails, branch: value } })} />
+          <Field label="Account number" required value={draft.bankDetails.accountNumber} onChange={(value) => setDraft({ ...draft, bankDetails: { ...draft.bankDetails, accountNumber: value } })} />
+          <Field
+            label="IFSC"
+            required
+            value={draft.bankDetails.ifsc}
+            onChange={(value) => setDraft((current) => ({
+              ...current,
+              bankDetails: { ...current.bankDetails, ifsc: value.toUpperCase() },
+            }))}
+            maxLength={20}
+          />
           <div className="form-actions form-grid__wide">
             <button className="button button--primary" type="submit" disabled={busy}>
               {busy ? "Saving company details…" : "Save and open workspace"}<ArrowRight size={17} />
@@ -191,6 +209,7 @@ type ProfileDraft = {
   addresses: Address[];
   gstRegistrations: GstRegistration[];
   invoicePreferences: InvoicePreferences;
+  bankDetails: BankDetails;
 };
 
 const blankPreferences: InvoicePreferences = {
@@ -248,6 +267,7 @@ export function SettingsPage() {
         addresses: result.addresses.map((address) => ({ ...address })),
         gstRegistrations: result.gstRegistrations.map((registration) => ({ ...registration })),
         invoicePreferences: { ...blankPreferences, ...result.invoicePreferences },
+        bankDetails: result.bankDetails ?? { bankName: "", branch: "", accountNumber: "", ifsc: "" },
       });
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Company settings could not be loaded.");
@@ -277,6 +297,7 @@ export function SettingsPage() {
         addresses: draft.addresses,
         gstRegistrations: draft.gstRegistrations,
         invoicePreferences: { ...draft.invoicePreferences, defaultAddressId, defaultGstRegistrationId },
+        bankDetails: draft.bankDetails,
       };
       await api("/client/profile", { method: "PATCH", body: JSON.stringify(payload) });
       setNotice("Company settings saved.");
@@ -425,6 +446,25 @@ export function SettingsPage() {
                 </div>
               </fieldset>
             ))}
+          </div>
+        </section>
+
+        <section className="surface-panel form-panel">
+          <SectionHeading title="Bank details" />
+          <div className="form-grid">
+            <Field label="Bank name" required value={draft.bankDetails.bankName} onChange={(value) => setDraft({ ...draft, bankDetails: { ...draft.bankDetails, bankName: value } })} />
+            <Field label="Branch" required value={draft.bankDetails.branch} onChange={(value) => setDraft({ ...draft, bankDetails: { ...draft.bankDetails, branch: value } })} />
+            <Field label="Account number" required value={draft.bankDetails.accountNumber} onChange={(value) => setDraft({ ...draft, bankDetails: { ...draft.bankDetails, accountNumber: value } })} />
+            <Field
+              label="IFSC"
+              required
+              value={draft.bankDetails.ifsc}
+              onChange={(value) => setDraft((current) => ({
+                ...current,
+                bankDetails: { ...current.bankDetails, ifsc: value.toUpperCase() },
+              }))}
+              maxLength={20}
+            />
           </div>
         </section>
 

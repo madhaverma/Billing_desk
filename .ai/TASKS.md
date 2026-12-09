@@ -15,6 +15,7 @@
 - Verify core API behavior using unit tests and MongoDB-backed integration tests.
 - Verify live browser bill generation, versioned editing, PDF delivery, and print-event audit logging against an isolated development database.
 - Implement client-side access-token refresh/retry and verify buyer-address snapshots serialize as plain data.
+- Rework bill PDFs and previews to the supplied tax-invoice template and add required per-client bank details.
 
 ## Active
 

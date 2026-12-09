@@ -30,6 +30,12 @@ export type BillSnapshot = {
     showLogo: boolean;
     showSignature: boolean;
     showCompanyStamp: boolean;
+    bankDetails: {
+      bankName: string;
+      branch: string;
+      accountNumber: string;
+      ifsc: string;
+    };
   };
   invoice: {
     billNumber: string;
@@ -180,6 +186,12 @@ export async function prepareBill(
       showLogo: client.invoicePreferences.showLogo && Boolean(client.logoDataUrl),
       showSignature: client.invoicePreferences.showSignature,
       showCompanyStamp: client.invoicePreferences.showCompanyStamp,
+      bankDetails: {
+        bankName: client.bankDetails?.bankName ?? "",
+        branch: client.bankDetails?.branch ?? "",
+        accountNumber: client.bankDetails?.accountNumber ?? "",
+        ifsc: client.bankDetails?.ifsc ?? "",
+      },
     },
     invoice: {
       billNumber,

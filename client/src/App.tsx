@@ -30,11 +30,12 @@ function RoleGate({
 }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
+  const setupIncomplete = !user.onboardingCompleted || !user.bankDetailsCompleted;
   if (user.role !== role) {
-    return <Navigate to={user.role === "admin" ? "/admin" : user.onboardingCompleted ? "/app" : "/setup"} replace />;
+    return <Navigate to={user.role === "admin" ? "/admin" : setupIncomplete ? "/setup" : "/app"} replace />;
   }
-  if (role === "client" && incompleteOnly !== !user.onboardingCompleted) {
-    return <Navigate to={user.onboardingCompleted ? "/app" : "/setup"} replace />;
+  if (role === "client" && incompleteOnly !== setupIncomplete) {
+    return <Navigate to={setupIncomplete ? "/setup" : "/app"} replace />;
   }
   return <Outlet />;
 }
@@ -44,7 +45,8 @@ function HomeRedirect() {
   if (loading) return <LoadingState label="Restoring your workspace" />;
   if (!user) return <Navigate to="/login" replace />;
   if (user.mustChangePassword) return <Navigate to="/change-password" replace />;
-  return <Navigate to={user.role === "admin" ? "/admin" : user.onboardingCompleted ? "/app" : "/setup"} replace />;
+  const setupIncomplete = !user.onboardingCompleted || !user.bankDetailsCompleted;
+  return <Navigate to={user.role === "admin" ? "/admin" : setupIncomplete ? "/setup" : "/app"} replace />;
 }
 
 function NotFound() {

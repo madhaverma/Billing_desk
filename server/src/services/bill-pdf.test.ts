@@ -17,6 +17,12 @@ const longSnapshot: BillSnapshot = {
     showLogo: false,
     showSignature: true,
     showCompanyStamp: true,
+    bankDetails: {
+      bankName: "Example Bank",
+      branch: "Pune Main",
+      accountNumber: "1234567890",
+      ifsc: "EXAM0001234",
+    },
   },
   invoice: {
     billNumber: "INV/2026-27/0001",

@@ -758,6 +758,7 @@ export function BillEditorPage() {
           <details className="bill-editor-section form-details">
             <summary>Purchase, delivery, and transport details <ChevronDown size={17} /></summary>
             <div className="form-grid">
+              <Field label="Purchase order number" value={form.otherDetails.purchaseOrderNumber} onChange={(value) => updateOtherDetail("purchaseOrderNumber", value)} maxLength={80} />
               <Field label="Purchase order date" type="date" value={form.otherDetails.purchaseOrderDate} onChange={(value) => updateOtherDetail("purchaseOrderDate", value)} />
               <Field label="Place of supply" value={form.otherDetails.placeOfSupply} onChange={(value) => updateOtherDetail("placeOfSupply", value)} maxLength={120} />
               <Field label="G.R. number" value={form.otherDetails.grNumber} onChange={(value) => updateOtherDetail("grNumber", value)} maxLength={80} />

@@ -48,6 +48,16 @@ const invoicePreferencesSchema = new Schema(
   { _id: false },
 );
 
+const bankDetailsSchema = new Schema(
+  {
+    bankName: { type: String, trim: true, maxlength: 160, default: "" },
+    branch: { type: String, trim: true, maxlength: 160, default: "" },
+    accountNumber: { type: String, trim: true, maxlength: 40, default: "" },
+    ifsc: { type: String, trim: true, uppercase: true, maxlength: 20, default: "" },
+  },
+  { _id: false },
+);
+
 const clientSchema = new Schema(
   {
     userId: {
@@ -66,6 +76,7 @@ const clientSchema = new Schema(
     addresses: { type: [addressSchema], default: [] },
     gstRegistrations: { type: [gstRegistrationSchema], default: [] },
     invoicePreferences: { type: invoicePreferencesSchema, default: () => ({}) },
+    bankDetails: { type: bankDetailsSchema, default: () => ({}) },
     isFrozen: { type: Boolean, default: false, required: true },
     frozenAt: { type: Date, default: null },
     frozenReason: { type: String, trim: true, maxlength: 500, default: "" },

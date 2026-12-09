@@ -70,7 +70,9 @@ authRouter.post("/login", loginLimiter, async (request, response) => {
   }
 
   if (user.role === "client") {
-    const client = user.clientId ? await Client.findById(user.clientId).select("isFrozen") : null;
+    const client = user.clientId
+      ? await Client.findById(user.clientId).select("isFrozen bankDetails")
+      : null;
     if (!client || client.isFrozen) {
       response.status(403).json({
         error: {
@@ -80,6 +82,13 @@ authRouter.post("/login", loginLimiter, async (request, response) => {
       });
       return;
     }
+    const bankDetailsCompleted = Boolean(
+      client.bankDetails?.bankName
+      && client.bankDetails?.branch
+      && client.bankDetails?.accountNumber
+      && client.bankDetails?.ifsc,
+    );
+    response.locals.bankDetailsCompleted = bankDetailsCompleted;
   }
 
   const sessionId = new mongoose.Types.ObjectId().toString();
@@ -118,6 +127,9 @@ authRouter.post("/login", loginLimiter, async (request, response) => {
       role: user.role,
       clientId: user.clientId?.toString() ?? null,
       onboardingCompleted: user.onboardingCompleted,
+      bankDetailsCompleted: user.role === "client"
+        ? Boolean(response.locals.bankDetailsCompleted)
+        : true,
       mustChangePassword: user.mustChangePassword ?? false,
     },
   });
@@ -170,6 +182,16 @@ authRouter.post(
       entityId: user._id,
     });
 
+    const client = user.clientId
+      ? await Client.findById(user.clientId).select("bankDetails").lean()
+      : null;
+    const bankDetailsCompleted = Boolean(
+      client?.bankDetails?.bankName
+      && client.bankDetails?.branch
+      && client.bankDetails?.accountNumber
+      && client.bankDetails?.ifsc,
+    );
+
     response.json({
       user: {
         id: user.id,
@@ -178,6 +200,7 @@ authRouter.post(
         role: user.role,
         clientId: user.clientId?.toString() ?? null,
         onboardingCompleted: user.onboardingCompleted,
+        bankDetailsCompleted,
         mustChangePassword: false,
       },
     });
@@ -284,6 +307,17 @@ authRouter.get("/me", authenticate(config), async (request, response) => {
     return;
   }
 
+  let bankDetailsCompleted = true;
+  if (user.role === "client" && user.clientId) {
+    const client = await Client.findById(user.clientId).select("bankDetails").lean();
+    bankDetailsCompleted = Boolean(
+      client?.bankDetails?.bankName
+      && client.bankDetails?.branch
+      && client.bankDetails?.accountNumber
+      && client.bankDetails?.ifsc,
+    );
+  }
+
   response.json({
     user: {
       id: user._id.toString(),
@@ -292,6 +326,7 @@ authRouter.get("/me", authenticate(config), async (request, response) => {
       role: user.role,
       clientId: user.clientId?.toString() ?? null,
       onboardingCompleted: user.onboardingCompleted,
+      bankDetailsCompleted,
       mustChangePassword: user.mustChangePassword ?? false,
     },
   });

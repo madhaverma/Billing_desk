@@ -30,6 +30,15 @@
 - Rationale: prevent differences in bill details and layout between the review screen and final PDF.
 - Consequence: the review screen displays the generated-format PDF directly; item tables use available page space, taxes follow the selected tax mode, reverse-charge details are shown when enabled, and signature preferences produce a designated signing area.
 
+## Tax-Invoice Template and Bank Data
+
+- Decision: use the supplied Mahadev Polymers tax-invoice PDF as the fixed visual layout for every Client, with each Client's profile, GST registration, buyer, tax, and bank values substituted into the shared structure.
+- Rationale: the template is a measured invoice contract and must remain identical between preview and final PDF while avoiding Mahadev-specific values in other Client accounts.
+- Consequence: Company bank details are stored in the Client profile, mandatory during first-time setup/legacy re-onboarding, shown in settings, and preserved in immutable bill snapshots.
+
+- Decision: keep a fixed six-row item grid for normal single-page bills and fill only populated item rows first.
+- Rationale: the supplied template reserves a measured table pattern even for short invoices; fixed blank rows prevent excessive gaps and preserve a consistent footer position.
+
 ## Shared Instructions
 
 - `AGENTS.md` remains the source of truth; agent adapters stay thin to reduce instruction drift.

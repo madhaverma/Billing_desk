@@ -19,6 +19,10 @@
 - Corrected nested buyer-address serialization in immutable bill snapshots and added integration assertions against Mongoose internals.
 - Completed an authenticated local browser flow covering bill preview/generation, detail, inline/download PDF responses, print-event audit logging, and version 2 edits with the original version preserved.
 - Verified the client build, server build/typecheck, 14 server unit tests, the MongoDB integration test, and repository structural validation.
+- Reworked generated and preview PDFs to follow the supplied Mahadev Polymers tax-invoice template structure for company header, customer/invoice details, item table, totals, bank block, terms, and signature area.
+- Added general-purpose company bank details to the profile model/API and onboarding/settings screens. New and existing users with missing bank details are routed through company setup before workspace access.
+- Added the missing purchase-order-number control to the bill editor and included it in the template-facing invoice details.
+- Recalibrated the PDF to a fixed six-line item grid matching the supplied template, split IGST percentage/amount columns, added fixed blank item rows for short bills, and aligned the customer, total, bank, terms, and signature sections.
 
 ## Active Work
 

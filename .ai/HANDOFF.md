@@ -10,6 +10,8 @@ The client production build and server build/typecheck pass. Unit tests and the 
 
 - The blank and completed bill references are present at `docs/references/blank-bill-reference.jpeg` and `docs/references/completed-bill-reference.jpeg`.
 - The blank reference is the primary fixed-template layout.
+- The supplied Mahadev Polymers updated invoice PDF is the template layout for generated and preview tax invoices.
+- Bank details are per-Client profile data (bank name, branch, account number, IFSC) and must be collected before a new or legacy Client can enter the workspace.
 - The product is not a GST compliance or government integration platform.
 - Keep the requested dated implementation log in `docs/DEVELOPMENT_LOG.md`.
 - The user confirmed a refined modern B2B SaaS direction without an external brand reference.

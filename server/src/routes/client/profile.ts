@@ -51,6 +51,12 @@ const preferencesSchema = z.object({
   defaultAddressId: objectIdSchema.optional(),
   defaultGstRegistrationId: objectIdSchema.optional(),
 }).strict();
+const bankDetailsSchema = z.object({
+  bankName: z.string().trim().max(160).default(""),
+  branch: z.string().trim().max(160).default(""),
+  accountNumber: z.string().trim().max(40).default(""),
+  ifsc: z.string().trim().max(20).default(""),
+}).strict();
 const profileSchema = z.object({
   legalName: z.string().trim().min(1).max(160).optional(),
   tradeName: z.string().trim().max(160).optional(),
@@ -61,6 +67,7 @@ const profileSchema = z.object({
   addresses: z.array(addressSchema).max(50).optional(),
   gstRegistrations: z.array(gstRegistrationSchema).max(20).optional(),
   invoicePreferences: preferencesSchema.optional(),
+  bankDetails: bankDetailsSchema.optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, "at least one field is required");
 
 function hasOneDefaultAtMost(items: Array<{ isDefault?: boolean }>): boolean {
@@ -222,11 +229,13 @@ profileRouter.post("/onboarding/complete", async (request, response) => {
   }
   const hasDefaultContact = client.contacts.some((contact) => contact.isDefault);
   const hasDefaultAddress = client.addresses.some((address) => address.isDefault);
-  if (!client.legalName || !hasDefaultContact || !hasDefaultAddress) {
+  const bank = client.bankDetails;
+  const hasBankDetails = Boolean(bank?.bankName && bank.branch && bank.accountNumber && bank.ifsc);
+  if (!client.legalName || !hasDefaultContact || !hasDefaultAddress || !hasBankDetails) {
     response.status(400).json({
       error: {
         code: "ONBOARDING_INCOMPLETE",
-        message: "Add a legal company name, a default contact, and a default address before completing setup.",
+        message: "Add a legal company name, default contact, default address, and complete bank details before completing setup.",
       },
     });
     return;
