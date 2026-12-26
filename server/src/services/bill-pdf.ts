@@ -123,7 +123,9 @@ function buyerAddress(buyer: Record<string, unknown>): string {
   if (!address) return "-";
   const line1 = [address.line1, address.line2].filter(Boolean).join(", ");
   const line2 = [address.area, address.city].filter(Boolean).join(", ");
-  const line3 = [address.state, address.pin ? `Pincode: ${address.pin}` : ""].filter(Boolean).join(" - ");
+  const pin = address.pin || buyer.pin;
+  const state = address.state || buyer.state;
+  const line3 = [state, pin ? `Pincode: ${pin}` : ""].filter(Boolean).join(" - ");
   return [line1, line2, line3].filter(Boolean).join("\n");
 }
 
@@ -149,9 +151,9 @@ function drawCustomerDetails(document: PDFKit.PDFDocument, snapshot: BillSnapsho
   ];
   let leftY = y + 24;
   for (const [label, value] of leftRows) {
-    const rowHeight = label === "Address:" ? 30 : 14;
+    const rowHeight = label === "Address:" ? 40 : 14;
     document.font("Helvetica-Bold").text(label, CONTENT_X + 5, leftY, { width: 68 });
-    document.font("Helvetica").text(value, CONTENT_X + 73, leftY, {
+    document.font("Helvetica").fontSize(label === "Address:" ? 7 : 7.5).text(value, CONTENT_X + 73, leftY, {
       width: leftWidth - 78,
       height: rowHeight - 2,
       ellipsis: true,
