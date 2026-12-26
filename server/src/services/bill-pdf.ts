@@ -105,7 +105,6 @@ function drawCompanyHeader(document: PDFKit.PDFDocument, snapshot: BillSnapshot)
   document.font("Helvetica-Bold").fontSize(7).fillColor("#111");
   document.text(`GSTIN: ${display(company.gstin)}`, CONTENT_X + 380, y + 5, { width: 145, align: "right" });
   document.font("Helvetica").text(`State Code: ${display(company.stateCode)}`, CONTENT_X + 380, y + 19, { width: 145, align: "right" });
-  document.text(`Phone: ${display(company.phone)}`, CONTENT_X + 380, y + 33, { width: 145, align: "right" });
 
   y += 58;
   document.lineWidth(0.7).strokeColor("#1f4d75").moveTo(CONTENT_X, y).lineTo(CONTENT_X + CONTENT_WIDTH, y).stroke();
@@ -124,7 +123,7 @@ function buyerAddress(buyer: Record<string, unknown>): string {
   if (!address) return "-";
   const line1 = [address.line1, address.line2].filter(Boolean).join(", ");
   const line2 = [address.area, address.city].filter(Boolean).join(", ");
-  const line3 = [address.state, address.pin].filter(Boolean).join(" - ");
+  const line3 = [address.state, address.pin ? `Pincode: ${address.pin}` : ""].filter(Boolean).join(" - ");
   return [line1, line2, line3].filter(Boolean).join("\n");
 }
 
@@ -145,7 +144,6 @@ function drawCustomerDetails(document: PDFKit.PDFDocument, snapshot: BillSnapsho
   const leftRows = [
     ["M/s:", display(buyer.name)],
     ["Address:", buyerAddressText],
-    ["Phone:", display(buyer.phone)],
     ["GSTIN:", display(buyer.gstin)],
     ["Place of Supply:", display(snapshot.otherDetails.placeOfSupply)],
   ];
